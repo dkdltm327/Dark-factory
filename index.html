@@ -870,7 +870,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <div class="flex-1 min-w-0 text-left">
       <div class="flex items-center justify-between gap-2 mb-0.5">
         <span class="text-[11px] sm:text-xs font-black tracking-widest text-red-400 uppercase">공장주 사령관 // FACTORY COMMANDER</span>
-        <span id="commander-timer-text" class="text-[11px] sm:text-xs font-mono font-bold text-amber-300">10.0s</span>
+        <div class="flex items-center gap-2 shrink-0"><span id="commander-timer-text" class="text-[11px] sm:text-xs font-mono font-bold text-amber-300">10.0s</span><button id="btn-dismiss-commander" type="button" aria-label="사령관 메시지 닫기" class="pointer-events-auto touch-manipulation rounded-md border border-red-400/60 bg-red-950/90 px-2 py-1 text-xs font-black text-white hover:bg-red-800">✕ 닫기</button></div>
       </div>
       <p id="commander-dialogue-text" class="text-sm sm:text-base font-black text-white leading-snug"></p>
       <div id="commander-intel-box" class="hidden mt-1.5 bg-zinc-950/80 border border-amber-500/35 rounded-md px-2.5 py-1.5 text-[11px] sm:text-xs text-amber-200/95 leading-snug font-bold"></div>
@@ -879,10 +879,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   </div>
 </div>
 
-<div id="tombstone-warning-banner" class="hidden fixed top-[34%] sm:top-[30%] left-1/2 -translate-x-1/2 w-[94%] max-w-xl pointer-events-none z-30">
+<div id="tombstone-warning-banner" class="hidden fixed top-[34%] sm:top-[30%] left-1/2 -translate-x-1/2 w-[94%] max-w-xl pointer-events-auto z-30">
   <div class="bg-red-950/95 border-2 border-red-400 rounded-2xl px-4 py-3 text-center shadow-2xl animate-pulse">
     <div class="text-sm sm:text-base font-black tracking-widest text-amber-300">⚠ WARNING // COMMANDER'S JUDGMENT ⚠</div>
     <div class="text-lg sm:text-2xl font-black text-white mt-1">경고! 하늘에서 거대 묘지가 낙하합니다!</div>
+    <button id="btn-dismiss-tombstone-warning" type="button" class="mt-2 rounded-lg border border-red-300/70 bg-red-900/90 px-4 py-1.5 text-sm font-black text-white hover:bg-red-700">확인 / 닫기 ✕</button>
   </div>
 </div>
 
@@ -1395,7 +1396,7 @@ function triggerPlayerAttackImpulse(ang,str=1,kind='basic'){
   const basicDur={swordsman:.32,mage:.29,archer:.36,vampire:.34,executioner:.43};
   const dur=kind==='ultimate'?.82:kind==='skill'?.52:(basicDur[cls]||.3);
   playerAnim.actionType=kind;playerAnim.actionClass=cls;playerAnim.actionAngle=ang;playerAnim.actionTimer=dur;playerAnim.actionDuration=dur;playerAnim.actionStrength=str;
-  playerAnim.lungeX=cos(ang)*5.5*str;playerAnim.lungeY=sin(ang)*5.5*str;playerAnim.actionPulse=min(1,.48*str)
+  playerAnim.lungeX=cos(ang)*5.5*str;playerAnim.lungeY=kind==='ultimate'?0:sin(ang)*5.5*str;playerAnim.actionPulse=min(1,.48*str)
 }
 const FACING_ORDER=['right','down_right','down','down_left','left','up_left','up','up_right'];
 function getStableFacing(ix,iy,current){
@@ -1669,7 +1670,10 @@ function update(dt){
   if(!ix&&!iy&&(touchMoveVec.x||touchMoveVec.y)){ix=touchMoveVec.x;iy=touchMoveVec.y}
   const il=hypot(ix,iy);if(il>0){ix/=il;iy/=il}
   const ms=player.speed*(player.vampireSkillTimer>0?1.26:1),vx=ix*ms,vy=iy*ms;player.x+=vx*dt;player.y+=vy*dt;resolvePlayerObstacleCollisions(player);
-  if(il>.05){player.walkPhase+=dt*13;player.facing=getStableFacing(ix,iy,player.facing)}
+  if(il>.05)player.walkPhase+=dt*13;
+  const facingTarget=findNearestEnemyInRange(player.x,player.y,getEffectiveRange()+80);
+  if(facingTarget){const fa=atan2(facingTarget.y-player.y,facingTarget.x-player.x);player.facing=getStableFacing(cos(fa),sin(fa),player.facing)}
+  else if(il>.05)player.facing=getStableFacing(ix,iy,player.facing);
   updatePlayerAnimation(dt,vx,vy);FactoryMapRenderer.update(dt,player.x,player.y,vw,vh);
   if(player.vampireBasicOut&&!batBoomerangs.some(b=>b.isBasic))player.vampireBasicOut=false;
   player.atkTimer-=dt;if(player.atkTimer<=0)player.atkTimer=performBasicAttack()?player.atkCooldown:.05;
@@ -1760,17 +1764,45 @@ function drawPlayerAndWeapons(){
   const drawActiveWeaponVisuals=()=>activeWeaponVisuals.forEach(wv=>{
     const p=1-wv.life/wv.maxLife;ctx.save();ctx.translate(player.x,player.y);ctx.rotate(wv.angle);
     if(wv.type==='swordSwing'||wv.type==='axeSwing'){
-      const isSw=wv.type==='swordSwing',sweepP=isSw?p:min(1,p*.82),sa=(isSw?-1.28:-1.48)+sweepP*(isSw?2.56:2.96),mr=max(66,(wv.range||(isSw?138:148))-(isSw?6:0)),ag=ctx.createRadialGradient(0,0,mr*(isSw?.25:.35),0,0,mr);
-      ag.addColorStop(0,isSw?'rgba(244,63,94,0)':'rgba(245,158,11,0)');ag.addColorStop(.7,isSw?`rgba(244,63,94,${(1-p)*.28})`:`rgba(245,158,11,${(1-p)*.25})`);ag.addColorStop(1,isSw?`rgba(253,164,175,${(1-p)*.55})`:`rgba(253,230,138,${(1-p)*.52})`);
-      ctx.fillStyle=ag;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,mr,isSw?-1.15:-1.25,sa);ctx.closePath();ctx.fill();ctx.strokeStyle=isSw?`rgba(255,228,230,${(1-p)*.9})`:`rgba(254,240,138,${(1-p)*.85})`;ctx.lineWidth=isSw?4:3.5;ctx.beginPath();ctx.arc(0,0,mr-(isSw?2:3),isSw?-1.15:-1.25,sa);ctx.stroke();
-      ctx.save();ctx.rotate(sa);if(isSw)drawCrimsonGreatsword(ctx,{startX:12,bladeLen:max(38,(mr-28)*.78),scale:.78,glowing:false});else drawDamascusRealisticAxe(ctx,{startX:12,headX:max(38,(mr-30)*.8),scale:.86,overcharged:false});ctx.restore()
+      const isSw=wv.type==='swordSwing',sweepP=isSw?p:min(1,p*.82),sa=(isSw?-1.28:-1.48)+sweepP*(isSw?2.56:2.96),mr=max(66,(wv.range||(isSw?138:148))-(isSw?6:0)),fade=1-p;
+      const axeStart=12,axeScale=1.22;
+      let axeHeadX=0;
+      if(isSw){
+        const ag=ctx.createRadialGradient(0,0,mr*.22,0,0,mr);
+        ag.addColorStop(0,'rgba(244,63,94,0)');ag.addColorStop(.55,`rgba(244,63,94,${fade*.18})`);ag.addColorStop(1,`rgba(253,164,175,${fade*.5})`);
+        ctx.fillStyle=ag;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,mr,-1.15,sa);ctx.closePath();ctx.fill();
+        ctx.strokeStyle=`rgba(255,228,230,${fade*.95})`;ctx.lineWidth=4.5;ctx.beginPath();ctx.arc(0,0,mr-2,-1.15,sa);ctx.stroke();
+        ctx.strokeStyle=`rgba(244,63,94,${fade*.7})`;ctx.lineWidth=10;ctx.beginPath();ctx.arc(0,0,mr-9,-1.1,sa);ctx.stroke()
+      }else{
+        // 사형집행관: 도끼날의 바깥쪽 끝이 점선 사거리 원에 닿도록 길이를 보정
+        const axeTipY=25.5*axeScale,axeTipX=sqrt(max(1,mr*mr-axeTipY*axeTipY));axeHeadX=(axeTipX-axeStart)/axeScale-11.5;
+        const ag=ctx.createRadialGradient(mr*.68,8,4,mr*.68,8,mr*.48);
+        ag.addColorStop(0,`rgba(251,191,36,${fade*.28})`);ag.addColorStop(.55,`rgba(245,158,11,${fade*.18})`);ag.addColorStop(1,'rgba(245,158,11,0)');
+        ctx.fillStyle=ag;ctx.beginPath();ctx.arc(mr*.68,8,mr*.48,0,TAU);ctx.fill();
+        ctx.save();ctx.rotate(sa);
+        ctx.strokeStyle=`rgba(254,243,199,${fade*.92})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,mr,-1.34,.18);ctx.stroke();
+        ctx.strokeStyle=`rgba(245,158,11,${fade*.72})`;ctx.lineWidth=12;ctx.beginPath();ctx.arc(0,0,mr-7,-1.28,.12);ctx.stroke();
+        ctx.strokeStyle=`rgba(255,255,255,${fade*.8})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,mr+4,-1.2,.04);ctx.stroke();
+        for(let k=0;k<5;k++){const a=-1.12+k*.29,rr=mr*(.78+.035*(k%2));ctx.fillStyle=`rgba(253,230,138,${fade*(.9-k*.12)})`;ctx.beginPath();ctx.arc(cos(a)*rr,sin(a)*rr,2.2+(k%2),0,TAU);ctx.fill()}
+        ctx.restore()
+      }
+      ctx.save();ctx.rotate(sa);
+      if(isSw)drawCrimsonGreatsword(ctx,{startX:12,bladeLen:max(48,(mr-28)*.92),scale:1.22,glowing:true});
+      else drawDamascusRealisticAxe(ctx,{startX:axeStart,headX:axeHeadX,scale:1.22,overcharged:true});
+      ctx.restore()
     }else if(wv.type==='staffCast'){
-      const thrust=sin(min(1,p/.72)*PI);
+      const thrust=sin(min(1,p/.72)*PI),fade=1-p;
       ctx.save();ctx.translate(16+thrust*13,0);ctx.rotate(-.045+thrust*.08);
+      const rg=ctx.createRadialGradient(48,-7,2,48,-7,34);rg.addColorStop(0,`rgba(216,180,254,${fade*.52})`);rg.addColorStop(.55,`rgba(168,85,247,${fade*.2})`);rg.addColorStop(1,'rgba(168,85,247,0)');
+      ctx.fillStyle=rg;ctx.beginPath();ctx.arc(48,-7,34,0,TAU);ctx.fill();
+      ctx.strokeStyle=`rgba(233,213,255,${fade*.85})`;ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(48,-7,24+thrust*7,0,TAU);ctx.stroke();
+      for(let k=0;k<4;k++){const a=gameState.time*3+k*TAU/4;ctx.fillStyle=`rgba(216,180,254,${fade*.85})`;ctx.beginPath();ctx.arc(48+cos(a)*27,-7+sin(a)*27,2.4,0,TAU);ctx.fill()}
       drawOrnateMagicStaff(ctx,{startX:0,length:58,scale:.8,castPower:.35+thrust*.65});ctx.restore()
     }else if(wv.type==='bowShot'){
-      const draw= p<.62?min(1,p/.42):max(0,1-(p-.62)/.38);
+      const draw=p<.62?min(1,p/.42):max(0,1-(p-.62)/.38),fade=1-p;
       ctx.save();ctx.translate(22-draw*7,0);ctx.rotate(-draw*.055);
+      ctx.strokeStyle=`rgba(125,211,252,${fade*.85})`;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(48,-1);ctx.lineTo(76,-1);ctx.stroke();
+      ctx.strokeStyle=`rgba(224,242,254,${fade*.65})`;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(50,0);ctx.lineTo(70,0);ctx.stroke();
       drawOrnateCelestialBow(ctx,{scale:.8,drawPull:draw,showNockedArrow:p<.7});ctx.restore()
     }
     ctx.restore()
@@ -1788,7 +1820,7 @@ function drawPlayerAndWeapons(){
   const actionBack=windup*playerAnim.actionStrength*(playerAnim.actionType==='ultimate'?5:3);
   const actionForward=actionWave*playerAnim.actionStrength*(playerAnim.actionType==='ultimate'?13:playerAnim.actionType==='skill'?9:6);
   const actionX=actionActive?cos(playerAnim.actionAngle)*(actionForward-actionBack):0;
-  const actionY=actionActive?sin(playerAnim.actionAngle)*(actionForward-actionBack):0;
+  const actionY=actionActive&&playerAnim.actionType!=='ultimate'?sin(playerAnim.actionAngle)*(actionForward-actionBack):0;
   const classSwing=isBasic?sin(ap*PI*2):0;
   const classWind=isBasic?max(0,1-ap/.34):0;
   let classRot=0,classX=0,classY=0,classSX=1,classSY=1;
@@ -1809,7 +1841,7 @@ function drawPlayerAndWeapons(){
   const walkForwardX=moveDirX*walkStride,walkForwardY=moveDirY*walkStride;
   const walkLean=mb*min(.075,hypot(playerAnim.velX,playerAnim.velY)*.00022);
   const walkTilt=walkWobble*.035*mb;
-  const by=-walkBounce*4.6*mb+sin(playerAnim.idlePhase)*.65*(1-mb)-actionBoost*(playerAnim.actionType==='ultimate'?2.2:1.1)+classY;
+  const by=-walkBounce*4.6*mb+sin(playerAnim.idlePhase)*.65*(1-mb)-(playerAnim.actionType==='ultimate'?0:actionBoost*1.1)+classY;
   const side=walkWobble*.8*mb+classX;
   const sx=(1+walkBounce*.018*mb+(1-walkBounce)*.012*mb+playerAnim.actionPulse*.025+actionBoost*.018)*classSX;
   const sy=(1-walkBounce*.055*mb+playerAnim.actionPulse*.025-actionBoost*.025)*classSY;
@@ -2013,6 +2045,8 @@ function bindUIEvents(){
     startModal.classList.remove('hidden');
   });
   $('btn-touch-pause').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(gameState.running&&!gameState.levelingUp&&!gameState.gameOver)togglePause()});
+  $('btn-dismiss-commander')?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();commanderEvent.activeDialogue=null;commanderOverlay.classList.add('hidden');commanderIntelBox?.classList.add('hidden')});
+  $('btn-dismiss-tombstone-warning')?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();tombstoneWarningBanner.classList.add('hidden')});
   $('btn-resume').addEventListener('click',()=>togglePause(false));
   $('btn-forfeit-ask').addEventListener('click',()=>{$('pause-main-menu').classList.add('hidden');$('pause-forfeit-confirm').classList.remove('hidden')});
   $('btn-forfeit-no').addEventListener('click',()=>{$('pause-forfeit-confirm').classList.add('hidden');$('pause-main-menu').classList.remove('hidden')});
