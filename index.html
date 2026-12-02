@@ -873,7 +873,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
         <div class="flex items-center gap-2 shrink-0"><span id="commander-timer-text" class="text-[11px] sm:text-xs font-mono font-bold text-amber-300">10.0s</span><button id="btn-dismiss-commander" type="button" aria-label="사령관 메시지 닫기" class="pointer-events-auto touch-manipulation rounded-md border border-red-400/60 bg-red-950/90 px-2 py-1 text-xs font-black text-white hover:bg-red-800">✕ 닫기</button></div>
       </div>
       <p id="commander-dialogue-text" class="text-sm sm:text-base font-black text-white leading-snug"></p>
-      <div id="commander-intel-box" class="hidden mt-1.5 bg-zinc-950/80 border border-amber-500/35 rounded-md px-2.5 py-1.5 text-[11px] sm:text-xs text-amber-200/95 leading-snug font-bold"></div>
+      <div id="commander-intel-box" class="hidden whitespace-pre-line mt-1.5 bg-zinc-950/80 border border-amber-500/35 rounded-md px-2.5 py-1.5 text-[11px] sm:text-xs text-amber-200/95 leading-snug font-bold"></div>
       <div class="w-full h-1 bg-zinc-900 rounded-full overflow-hidden mt-1.5 border border-red-900/60"><div id="commander-timer-bar" class="h-full bg-gradient-to-r from-red-500 to-amber-400 transition-all duration-75" style="width:100%"></div></div>
     </div>
   </div>
@@ -1468,7 +1468,7 @@ function startGame(){
   for(let k=0;k<4;k++){const a=(TAU*k)/4+.4,d=290+random()*60;enemies.push(createEnemyByType('slime',cos(a)*d,sin(a)*d,1))}
   const re=$('gameover-reason');if(re)re.textContent='침입자와 위험 설비에 의해 제압되었습니다.';
   hudCharWeapon.textContent=`${ch.name} · ${ch.weaponBadge}`;startModal.classList.add('hidden');gameoverModal.classList.add('hidden');updateHUD();
-  showCommanderDialogue('intro','공장의 문이 강제적으로 열린 것 같다! 경계 태세를 갖추게나!',10.0,'⚠ 적 정보: 슬라임이 즉시 침공하며 20초마다 신규 몬스터가 출현합니다. (1분마다 적 체력 +20%, 공격력 +5% 증가)')
+  showCommanderDialogue('intro','공장의 문이 강제적으로 열린 것 같다! 경계 태세를 갖추게나!',10.0,'신규 적 개체가 전장에 투입될 예정이다. 적의 출현 주기는 30초다!\n방심하지 마라! 새로운 적의 특성을 파악하고 즉시 대응하라!\n이상! 전투를 계속하라!')
 }
 
 function createEnemyByType(type,x,y,ds=1){
@@ -1486,12 +1486,12 @@ function createEnemyByType(type,x,y,ds=1){
   return{...cfg,type,x,y,hp:cfg.hp*hs,maxHp:cfg.hp*hs,hitFlash:0,animSeed:seed}
 }
 function pickSlimeVariant(sec=gameState.time){
-  const t=floor(sec/20),r=random();
+  const t=floor(sec/30),r=random();
   if(t<=0)return'slime';if(t===1)return r<.62?'slime':'slime_armored';if(t===2)return r<.58?'slime':(r<.92?'slime_armored':'slime_toxic');
   return r<.46?'slime':(r<.73?'slime_armored':(r<.81?'slime_toxic':'slime_ranged'))
 }
 function spawnEnemy(){
-  const z=getCameraZoom(),a=random()*TAU,d=max(canvas.width/z,canvas.height/z)*.56+45,mt=floor(gameState.time/20),r=random();
+  const z=getCameraZoom(),a=random()*TAU,d=max(canvas.width/z,canvas.height/z)*.56+45,mt=floor(gameState.time/30),r=random();
   let t=pickSlimeVariant(gameState.time);
   if(mt===4&&r>=.7)t='bat';else if(mt===5)t=r>=.85?'golem':(r>=.6?'bat':t);else if(mt===6)t=r>=.87?'watcher':(r>=.74?'golem':(r>=.52?'bat':t));else if(mt>=7)t=r>=.88?'wyvern':(r>=.76?'watcher':(r>=.64?'golem':(r>=.46?'bat':t)));
   enemies.push(createEnemyByType(t,player.x+cos(a)*d,player.y+sin(a)*d,1+gameState.time/165))
@@ -1655,10 +1655,10 @@ function update(dt){
     if(!tb.impacted){tb.y+=tb.speed*dt;if(tb.y>=tb.targetY){tb.y=tb.targetY;tb.impacted=true;gameState.shake=1.6;gameState.ultFlash=.85;soundEngine.playEffect('tombstone');spawnSparks(tb.x,tb.y,'#ef4444',45);spawnSparks(tb.x,tb.y,'#fbbf24',30)}}
     else{tb.impactTimer-=dt;if(tb.impactTimer<=0){triggerGameOver('공장주 사령관의 심판(하늘에서 떨어진 거대 묘지)에 의해 강제 종료되었습니다.');return}}
   }
-  const cmt=min(7,floor(gameState.time/20));
+  const cmt=min(7,floor(gameState.time/30));
   if(cmt>gameState.lastMonsterTier){
     gameState.lastMonsterTier=cmt;
-    const ti={1:{type:'slime_armored',label:'⚠ 20초 경과! 신규 몬스터 [철갑 슬라임] 출현!',color:'#94a3b8'},2:{type:'slime_toxic',label:'⚠ 40초 경과! 신규 몬스터 [맹독 슬라임] 출현!',color:'#a3e635'},3:{type:'slime_ranged',label:'⚠ 1분 경과! 신규 몬스터 [원거리 슬라임] 출현!',color:'#38bdf8'},4:{type:'bat',label:'⚠ 1분 20초 경과! 신규 몬스터 [박쥐] 출현!',color:'#c084fc'},5:{type:'golem',label:'⚠ 1분 40초 경과! 신규 몬스터 [골렘] 출현!',color:'#fb923c'},6:{type:'watcher',label:'⚠ 2분 경과! 신규 몬스터 [감시자] 출현!',color:'#e879f9'},7:{type:'wyvern',label:'⚠ 2분 20초 경과! 신규 몬스터 [드래곤] 출현!',color:'#f43f5e'}}[cmt];
+    const ti={1:{type:'slime_armored',label:'⚠ 30초 경과! 신규 몬스터 [철갑 슬라임] 출현!',color:'#94a3b8'},2:{type:'slime_toxic',label:'⚠ 1분 경과! 신규 몬스터 [맹독 슬라임] 출현!',color:'#a3e635'},3:{type:'slime_ranged',label:'⚠ 1분 30초 경과! 신규 몬스터 [원거리 슬라임] 출현!',color:'#38bdf8'},4:{type:'bat',label:'⚠ 2분 경과! 신규 몬스터 [박쥐] 출현!',color:'#c084fc'},5:{type:'golem',label:'⚠ 2분 30초 경과! 신규 몬스터 [골렘] 출현!',color:'#fb923c'},6:{type:'watcher',label:'⚠ 3분 경과! 신규 몬스터 [감시자] 출현!',color:'#e879f9'},7:{type:'wyvern',label:'⚠ 3분 30초 경과! 신규 몬스터 [드래곤] 출현!',color:'#f43f5e'}}[cmt];
     if(ti){const a=random()*TAU,d=max(vw,vh)*.52+36;enemies.push(createEnemyByType(ti.type,player.x+cos(a)*d,player.y+sin(a)*d,1+gameState.time/165));pushFloatingText(player.x,player.y-42,ti.label,1.9,ti.color)}
   }
   gameState.rangeDashOffset=(gameState.rangeDashOffset+dt*36)%24;
