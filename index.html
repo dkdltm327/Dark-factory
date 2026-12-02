@@ -983,19 +983,53 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   </div>
 </div>
 
-<div id="gameover-modal" class="hidden fixed inset-0 bg-zinc-950/90 backdrop-blur-md flex flex-col items-center justify-center z-50 p-4">
-  <div class="max-w-lg w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-8 text-center shadow-2xl">
-    <h2 class="text-3xl sm:text-4xl font-black text-red-500 mb-2">전투 불능</h2>
-    <p id="gameover-reason" class="text-zinc-300 text-base mb-6">침입자와 위험 설비에 의해 제압되었습니다.</p>
-    <div class="bg-zinc-950 rounded-xl p-5 mb-8 border border-zinc-800 space-y-3">
-      <div class="flex justify-between"><span class="text-zinc-300 text-base">생존 시간</span><span id="final-time" class="text-white font-bold text-xl">00:00</span></div>
-      <div class="flex justify-between"><span class="text-zinc-300 text-base">도달 레벨</span><span id="final-level" class="text-cyan-400 font-bold text-xl">1</span></div>
-      <div class="flex justify-between"><span class="text-zinc-300 text-base">총 처치 수</span><span id="final-kills" class="text-red-400 font-bold text-xl">0</span></div>
-      <div class="flex justify-between"><span class="text-zinc-300 text-base">최종 점수</span><span id="final-score" class="text-amber-400 font-bold text-xl">0</span></div>
+<div id="gameover-modal" class="hidden fixed inset-0 bg-[#101920]/95 backdrop-blur-md flex flex-col items-center justify-start overflow-y-auto z-50 p-3 sm:p-6">
+  <div class="w-full max-w-5xl mx-auto py-3 sm:py-6 text-left">
+    <div class="mb-5 sm:mb-7">
+      <div class="text-3xl sm:text-5xl font-black tracking-tight text-slate-100 mb-1">다크 팩토리 서바이벌</div>
+      <div class="text-sm sm:text-lg text-slate-400 mb-1">전투 결과 보고서</div>
+      <div class="inline-flex items-center rounded-md bg-emerald-900/40 border border-emerald-500/30 px-3 py-1 text-sm sm:text-base font-bold text-emerald-300">작전 종료 · 일반 플레이</div>
     </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <button id="restart-btn" type="button" class="w-full py-4 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 font-black rounded-xl transition-colors shadow-lg shadow-amber-500/20 text-lg cursor-pointer">즉시 재시작</button>
-      <button id="reselect-char-btn" type="button" class="w-full py-4 bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 border border-purple-500/40 text-purple-200 font-black rounded-xl transition-colors shadow-lg text-lg cursor-pointer">캐릭터 재설정</button>
+
+    <div class="mb-5 sm:mb-7">
+      <div class="text-lg sm:text-2xl font-black text-slate-300 mb-1">최종 점수</div>
+      <div id="final-score-hero" class="text-5xl sm:text-7xl font-black tracking-tight text-emerald-300">0점</div>
+      <div id="gameover-reason" class="text-sm sm:text-base text-slate-400 mt-2">침입자와 위험 설비에 의해 제압되었습니다.</div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5 sm:mb-7">
+      <div class="rounded-2xl border-2 border-slate-600 bg-slate-800/90 p-4 sm:p-5">
+        <div class="text-sm sm:text-base text-slate-400 mb-1">생존 시간</div>
+        <div id="final-time" class="text-2xl sm:text-3xl font-black text-slate-100">00:00</div>
+      </div>
+      <div class="rounded-2xl border-2 border-slate-600 bg-slate-800/90 p-4 sm:p-5">
+        <div class="text-sm sm:text-base text-slate-400 mb-1">전체 무력화</div>
+        <div id="final-kills" class="text-2xl sm:text-3xl font-black text-slate-100">0마리</div>
+      </div>
+      <div class="rounded-2xl border-2 border-slate-600 bg-slate-800/90 p-4 sm:p-5">
+        <div class="text-sm sm:text-base text-slate-400 mb-1">최종 레벨</div>
+        <div class="text-2xl sm:text-3xl font-black text-slate-100">Lv.<span id="final-level">1</span></div>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <div class="text-lg sm:text-2xl font-black text-slate-300 mb-3">작전 세부 결과</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="rounded-2xl border-2 border-slate-600 bg-slate-800/90 p-4 sm:p-5">
+          <div class="text-sm sm:text-base text-slate-400 mb-1">무력화 점수</div>
+          <div id="final-combat-score" class="text-xl sm:text-2xl font-black text-slate-100">0점</div>
+        </div>
+        <div class="rounded-2xl border-2 border-slate-600 bg-slate-800/90 p-4 sm:p-5">
+          <div class="text-sm sm:text-base text-slate-400 mb-1">누적 경험치</div>
+          <div id="final-survival-score class="text-xl sm:text-2xl font-black text-slate-100">0점</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
+      <button id="restart-btn" type="button" class="w-full py-4 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-zinc-950 font-black rounded-xl transition-colors shadow-lg text-base sm:text-lg cursor-pointer">↻ 다시 시작</button>
+      <button id="gameover-settings-btn" type="button" class="w-full py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl transition-colors shadow-lg text-base sm:text-lg cursor-pointer">⚙ 설정</button>
+      <button id="reselect-char-btn" type="button" class="w-full py-4 bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 border border-purple-500/40 text-purple-200 font-black rounded-xl transition-colors shadow-lg text-base sm:text-lg cursor-pointer">캐릭터 재선택</button>
     </div>
   </div>
 </div>
@@ -1635,7 +1669,7 @@ function togglePause(f){if(!gameState.running||gameState.gameOver||gameState.lev
 function triggerGameOver(reason=null){
   if(gameState.gameOver)return;triggerPlayerDeath();gameState.gameOver=true;gameState.running=false;commanderOverlay.classList.add('hidden');tombstoneWarningBanner.classList.add('hidden');
   if(reason&&$('gameover-reason'))$('gameover-reason').textContent=reason;
-  $('final-time').textContent=`${floor(gameState.time/60).toString().padStart(2,'0')}:${floor(gameState.time%60).toString().padStart(2,'0')}`;$('final-level').textContent=gameState.level;$('final-kills').textContent=gameState.kills;if($('final-score'))$('final-score').textContent=gameState.score.toLocaleString();
+  $('final-time').textContent=`${floor(gameState.time/60).toString().padStart(2,'0')}:${floor(gameState.time%60).toString().padStart(2,'0')}`;$('final-level').textContent=gameState.level;$('final-kills').textContent=gameState.kills;if($('final-score'))$('final-score').textContent=gameState.score.toLocaleString();if($('final-kills'))$('final-kills').textContent=`${gameState.kills.toLocaleString()}마리`;if($('final-score-hero'))$('final-score-hero').textContent=`${gameState.score.toLocaleString()}점`;if($('final-combat-score'))$('final-combat-score').textContent=`${gameState.score.toLocaleString()}점`;if($('final-survival-score'))$('final-survival-score').textContent=`${gameState.xp.toLocaleString()} XP`;
   // 사망 연출을 생략하고 결과창을 즉시 표시한다.
   gameoverModal.classList.remove('hidden');
 }
@@ -2034,6 +2068,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 function bindUIEvents(){
   $('start-btn').addEventListener('click',()=>startGame());
   $('restart-btn').addEventListener('click',()=>startGame());
+  $('gameover-settings-btn')?.addEventListener('click',()=>{$('settings-modal').classList.remove('hidden')});
   $('reselect-char-btn')?.addEventListener('click',()=>{
     gameoverModal.classList.add('hidden');
     commanderOverlay.classList.add('hidden');
